@@ -5,9 +5,10 @@ namespace GymStudioOS.Models.Gym.View
 {
     public class GymDashboardVm
     {
-        [Required]
-        public Data.Gym? Gym { get; set; }
-        [Required]
-        public IEnumerable<Class>? Classes { get; set; }
+        public string GymName { get; set; } = string.Empty;
+        public int TotalMembers { get; set; }
+        public int TotalRevenue { get; set; }
+        public int ClassBookingsThisMonth { get; set; }
+        public double RetentionRate { get; set; }
     }
 }

@@ -1,25 +1,48 @@
-<h2>My Gyms</h2>
-<a class="btn btn-success mb-3" href="@Url.Action("CreateGym", "Gym")">Create Gym</a>
-<table class="table table-bordered">
-	<thead>
-		<tr>
-			<th>Name</th>
-			<th>Phone</th>
-			<th>Email</th>
-			<th>Actions</th>
-		</tr>
-	</thead>
-	<tbody>
-		@foreach (var gym in Model)
+@model GymStudioOS.Models.Gym.View.MyGymsVm
+
+<div class="page-header">
+	<h2>Gyms and Studios</h2>
+	<p class="text-muted">Gyms and Studios you own or have joined</p>
+</div>
+<div>
+	<div class="grid-4" style="margin-top: 1rem;">
+		@foreach (var gym in Model.Gyms)
 		{
-			<tr>
-				<td>@gym.Name</td>
-				<td>@gym.Phone</td>
-				<td>@gym.Email</td>
-				<td>
-					<a class="btn btn-sm btn-primary" href="@Url.Action("Dashboard", "Gym", new { gymId = gym.Id })">Manage</a>
-				</td>
-			</tr>
+			<div class="card card-gym">
+				<div class="card-body">
+					<h3>@gym.Name</h3>
+					@if (!string.IsNullOrWhiteSpace(gym.Address))
+					{
+						<div class="gym-address">
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+								stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+								class="lucide lucide-map-pin-icon lucide-map-pin">
+								<path
+									d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+								<circle cx="12" cy="10" r="3" />
+							</svg>
+							@gym.Address
+						</div>
+					}
+					@if (!string.IsNullOrWhiteSpace(gym.Description))
+					{
+						<div class="gym-description">@gym.Description</div>
+					}
+					<div class="card-button">
+						<a class="btn btn-primary"
+							href="@Url.Action("Dashboard", "Gym", new { gymId = gym.GymId })">View</a>
+					</div>
+				</div>
+			</div>
 		}
-	</tbody>
-</table>
+		<div class="card card-gym">
+			<div class="card-body">
+				<h3>Create New Gym</h3>
+				<div class="gym-description">Start managing a new gym location</div>
+				<div class="card-button">
+					<a class="btn btn-primary" href="@Url.Action("Create", "Gym")">Create Gym</a>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

@@ -1,0 +1,53 @@
+@model GymStudioOS.Models.Gym.View.ManageClassesVm
+@{
+    ViewData["Title"] = "Classes";
+}
+
+<div class="page-content">
+    <div class="d-flex justify-content-between align-items-center page-header">
+        <div>
+            <h2>Classes</h2>
+            <p class="text-muted">Manage classes across all branches</p>
+        </div>
+        <button class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="26" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                class="lucide lucide-plus-icon lucide-plus">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+            </svg>
+            Add Class
+        </button>
+    </div>
+    <div class="grid-4">
+        @if (Model.Classes?.Any() == true)
+        {
+            @foreach (var classItem in Model.Classes)
+            {
+                <div class="card card-gym">
+                    <div class="card-body">
+                        <h3>@classItem.Name</h3>
+                        @if (!string.IsNullOrWhiteSpace(classItem.Description))
+                        {
+                            <div class="gym-description">@classItem.Description</div>
+                        }
+                        <div class="text-muted" style="margin-bottom: 0.5rem;">
+                            Duration: @classItem.DurationMinutes min | Capacity: @classItem.Capacity
+                        </div>
+                        <div class="card-button">
+                            <a class="btn btn-primary"
+                                href="@Url.Action("ManageClass", "Class", new { classId = classItem.ClassId })">Manage</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div>
+                <h5>No Classes Yet</h5>
+                <p>Start by adding your first class</p>
+            </div>
+        }
+    </div>
+</div>

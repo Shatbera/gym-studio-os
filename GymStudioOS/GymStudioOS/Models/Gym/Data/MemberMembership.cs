@@ -17,7 +17,7 @@ namespace GymStudioOS.Models.Gym.Data
         public bool IsActive { get; set; }
 
         [Required]
-        public int MemberId { get; set; }
+        public string MemberId { get; set; } = string.Empty;
         [ForeignKey(nameof(MemberId))]
         public ApplicationUser? Member { get; set; }
 

@@ -1,56 +1,43 @@
 @{
-    ViewData["Title"] = "Dashboard";
+	ViewData["Title"] = "Dashboard";
 }
 @using GymStudioOS.Constants;
 @model GymStudioOS.Models.Gym.View.GymDashboardVm
 
-
-<h2>Gym Dashboard</h2>
-<p><strong>Gym ID:</strong> @Model.Gym.Id</p>
-<div class="card mb-3">
-	<div class="card-body">
-		<h4>@Model.Gym.Name</h4>
-		<p><strong>Phone:</strong> @Model.Gym.Phone</p>
-		<p><strong>Email:</strong> @Model.Gym.Email</p>
+<div class="page-content">
+	<div class="page-header">
+		<h2>@Model.GymName Dashboard</h2>
+		<p class="text-muted">Complete overview across all branches</p>
+	</div>
+	<!-- Statistics Cards -->
+	<div class="grid-4 mb-4">
+		<div class="card">
+			<div class="card-body">
+				<h6 class="card-subtitle">Total Members</h6>
+				<h3 class="card-title">@Model.TotalMembers.ToString("N0")</h3>
+				<small class="text-muted">Across all branches</small>
+			</div>
+		</div>
+		<div class="card">
+			<div class="card-body">
+				<h6 class="card-subtitle">Total Revenue</h6>
+				<h3 class="card-title">$@Model.TotalRevenue.ToString("N0")</h3>
+				<small class="text-muted">All locations combined</small>
+			</div>
+		</div>
+		<div class="card">
+			<div class="card-body">
+				<h6 class="card-subtitle">Class Bookings</h6>
+				<h3 class="card-title">@Model.ClassBookingsThisMonth.ToString("N0")</h3>
+				<small class="text-muted">This month</small>
+			</div>
+		</div>
+		<div class="card">
+			<div class="card-body">
+				<h6 class="card-subtitle">Retention Rate</h6>
+				<h3 class="card-title">@Model.RetentionRate.ToString("F1")%</h3>
+				<small class="text-muted">Network Average</small>
+			</div>
+		</div>
 	</div>
 </div>
-<p>Welcome to your gym management dashboard.</p>
-
-
-<h3>Classes</h3>
-
-<table class="table table-bordered">
-	<thead>
-		<tr>
-			<th>Name</th>
-			<th>Duration (min)</th>
-			<th>Actions</th>
-		</tr>
-	</thead>
-	<tbody>
-		@foreach (var c in Model.Classes)
-		{
-			<tr>
-				<td>@c.Name</td>
-				<td>@c.DefaultDurationMinutes</td>
-				<td>
-					<a class="btn btn-sm btn-primary" href="@Url.Action("EditClass", "Gym", new { gymId = c.GymId, classId = c.Id })">Edit</a>
-					<form asp-action="DeleteClass" asp-controller="Gym" method="post" style="display:inline;">
-						<input type="hidden" name="gymId" value="@c.GymId" />
-						<input type="hidden" name="classId" value="@c.Id" />
-						<button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this class?');">Delete</button>
-					</form>
-				</td>
-			</tr>
-		}
-	</tbody>
-</table>
-
-<a class="btn btn-success" href="@Url.Action("EditClass", "Gym", new { gymId = Model.Gym.Id })">Add Class</a>
-
-<ul>
-	<li><a href="#">Manage Memberships</a></li>
-	<li><a asp-controller="Gym" asp-action="ManageBranches" asp-route-gymId="@Model.Gym.Id">Manage Branches</a></li>
-	<li><a asp-controller="UserProfile" asp-action="RegisterMember" asp-route-gymId="@Model.Gym.Id">Register Members</a></li>
-	<li><a href="#">Register Staff</a></li>
-</ul>

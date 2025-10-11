@@ -12,7 +12,7 @@ namespace GymStudioOS.Models.Gym.Data
 		[ForeignKey(nameof(ClassSessionId))]
 		public ClassSession? ClassSession { get; set; }
 
-		public int MemberId { get; set; }
+		public string MemberId { get; set; }
 		[ForeignKey(nameof(MemberId))]
 		public ApplicationUser? Member { get; set; }
 

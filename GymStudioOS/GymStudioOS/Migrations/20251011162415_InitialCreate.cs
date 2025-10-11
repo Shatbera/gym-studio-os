@@ -163,9 +163,10 @@ namespace GymStudioOS.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Address = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Phone = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Email = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Address = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     OwnerId = table.Column<string>(type: "nvarchar(450)", nullable: false)
                 },
                 constraints: table =>
@@ -210,6 +211,8 @@ namespace GymStudioOS.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Description = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Capacity = table.Column<int>(type: "int", nullable: false),
                     DefaultDurationMinutes = table.Column<int>(type: "int", nullable: false),
                     GymId = table.Column<int>(type: "int", nullable: false)
                 },
@@ -224,6 +227,28 @@ namespace GymStudioOS.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "GymBranches",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Address = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Phone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    GymId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_GymBranches", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_GymBranches_Gyms_GymId",
+                        column: x => x.GymId,
+                        principalTable: "Gyms",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "GymUserRoles",
                 columns: table => new
                 {
@@ -232,7 +257,9 @@ namespace GymStudioOS.Migrations
                     GymId = table.Column<int>(type: "int", nullable: false),
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Role = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false)
+                    IsActive = table.Column<bool>(type: "bit", nullable: false),
+                    AssignedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    BranchId = table.Column<int>(type: "int", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -241,6 +268,11 @@ namespace GymStudioOS.Migrations
                         name: "FK_GymUserRoles_AspNetUsers_UserId",
                         column: x => x.UserId,
                         principalTable: "AspNetUsers",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_GymUserRoles_GymBranches_BranchId",
+                        column: x => x.BranchId,
+                        principalTable: "GymBranches",
                         principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_GymUserRoles_Gyms_GymId",
@@ -294,9 +326,19 @@ namespace GymStudioOS.Migrations
                 column: "GymId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_GymBranches_GymId",
+                table: "GymBranches",
+                column: "GymId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Gyms_OwnerId",
                 table: "Gyms",
                 column: "OwnerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_GymUserRoles_BranchId",
+                table: "GymUserRoles",
+                column: "BranchId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_GymUserRoles_GymId",
@@ -343,6 +385,9 @@ namespace GymStudioOS.Migrations
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");
+
+            migrationBuilder.DropTable(
+                name: "GymBranches");
 
             migrationBuilder.DropTable(
                 name: "Gyms");

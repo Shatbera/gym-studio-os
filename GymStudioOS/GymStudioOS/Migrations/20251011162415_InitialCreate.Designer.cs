@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GymStudioOS.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250930123054_InitialCreate")]
+    [Migration("20251011162415_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -98,8 +98,15 @@ namespace GymStudioOS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
                     b.Property<int>("DefaultDurationMinutes")
                         .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("GymId")
                         .HasColumnType("int");
@@ -127,6 +134,10 @@ namespace GymStudioOS.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -150,6 +161,36 @@ namespace GymStudioOS.Migrations
                     b.ToTable("Gyms");
                 });
 
+            modelBuilder.Entity("GymStudioOS.Models.Gym.Data.GymBranch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("GymId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GymId");
+
+                    b.ToTable("GymBranches");
+                });
+
             modelBuilder.Entity("GymStudioOS.Models.Gym.Data.GymUserRole", b =>
                 {
                     b.Property<int>("Id")
@@ -157,6 +198,12 @@ namespace GymStudioOS.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
 
                     b.Property<int>("GymId")
                         .HasColumnType("int");
@@ -174,6 +221,8 @@ namespace GymStudioOS.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
 
                     b.HasIndex("GymId");
 
@@ -385,8 +434,23 @@ namespace GymStudioOS.Migrations
                     b.Navigation("Owner");
                 });
 
+            modelBuilder.Entity("GymStudioOS.Models.Gym.Data.GymBranch", b =>
+                {
+                    b.HasOne("GymStudioOS.Models.Gym.Data.Gym", "Gym")
+                        .WithMany()
+                        .HasForeignKey("GymId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Gym");
+                });
+
             modelBuilder.Entity("GymStudioOS.Models.Gym.Data.GymUserRole", b =>
                 {
+                    b.HasOne("GymStudioOS.Models.Gym.Data.GymBranch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId");
+
                     b.HasOne("GymStudioOS.Models.Gym.Data.Gym", "Gym")
                         .WithMany()
                         .HasForeignKey("GymId")
@@ -398,6 +462,8 @@ namespace GymStudioOS.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("Branch");
 
                     b.Navigation("Gym");
 

@@ -9,6 +9,10 @@ namespace GymStudioOS.Models.Gym.Data
         [Required]
         public string Name { get; set; } = string.Empty;
         [Required]
+        public string Description { get; set; } = string.Empty;
+        [Required]
+        public int Capacity { get; set; }
+        [Required]
         public int DefaultDurationMinutes { get; set; }
 
         [Required]

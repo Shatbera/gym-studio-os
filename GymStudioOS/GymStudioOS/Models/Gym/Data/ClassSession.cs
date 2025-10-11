@@ -14,7 +14,7 @@ namespace GymStudioOS.Models.Gym.Data
         [ForeignKey(nameof(ClassId))]
         public Class? Class { get; set; }
 
-        public int TrainerId { get; set; }
+        public string TrainerId { get; set; }
         [ForeignKey(nameof(TrainerId))]
         public ApplicationUser? Trainer { get; set; }
 

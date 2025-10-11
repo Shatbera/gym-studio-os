@@ -57,7 +57,6 @@
         <label asp-for="Role" class="form-label">Role</label>
         <select asp-for="Role" class="form-select">
             <option value="@AppRoles.User">@AppRoles.User</option>
-            <option value="@AppRoles.Owner">@AppRoles.Owner</option>
         </select>
         <span asp-validation-for="Role" class="text-danger"></span>
     </div>

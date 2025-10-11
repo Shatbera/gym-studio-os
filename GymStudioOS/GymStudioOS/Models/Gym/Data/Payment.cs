@@ -8,7 +8,7 @@ namespace GymStudioOS.Models.Gym.Data
 		[Key]
 		public int Id { get; set; }
 
-		public int UserId { get; set; }
+		public string UserId { get; set; }
 		[ForeignKey(nameof(UserId))]
 		public ApplicationUser? User { get; set; }
 

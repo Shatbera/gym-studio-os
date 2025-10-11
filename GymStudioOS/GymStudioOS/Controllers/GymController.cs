@@ -36,20 +36,21 @@ namespace GymStudioOS.Controllers
             ViewBag.GymId = gymId;
             return View(new GymDashboardVm
             {
-                Gym = gym,
-                Classes = (await _classRepository.GetAllAsync()).Where(c => c.GymId == gymId).ToList()
+                GymName = gym.Name,
+                TotalMembers = 5103,
+                TotalRevenue = 172800,
+                ClassBookingsThisMonth = 642,
+                RetentionRate = 94,
             });
         }
 
 
-        [Authorize(Roles = AppRoles.OwnerOrAdmin)]
         public IActionResult CreateGym()
         {
             return View();
         }
 
         [HttpPost]
-        [Authorize(Roles = AppRoles.OwnerOrAdmin)]
         public async Task<IActionResult> CreateGym(GymVm model)
         {
             if (!ModelState.IsValid)
@@ -67,7 +68,9 @@ namespace GymStudioOS.Controllers
                 Name = model.Name,
                 Phone = model.Phone,
                 Email = model.Email,
-                OwnerId = ownerId
+                OwnerId = ownerId,
+                Address = model.Address,
+                Description = model.Description
             };
             await _gymRepository.AddAsync(gym);
             return RedirectToAction("Index", "Home");
@@ -248,5 +251,37 @@ namespace GymStudioOS.Controllers
             await _gymBranchRepository.DeleteAsync(branchId);
             return RedirectToAction("ManageBranches", new { gymId });
         }
+
+
+
+        public async Task<IActionResult> ManageClasses(int gymId)
+        {
+            var gym = await _gymRepository.GetByIdAsync(gymId);
+            if (gym == null)
+            {
+                return NotFound();
+            }
+            ViewBag.GymId = gymId;
+
+            var classes = (await _classRepository.GetAllAsync())
+                .Where(c => c.GymId == gymId)
+                .Select(c => new ClassSummaryVm
+                {
+                    ClassId = c.Id,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Capacity = c.Capacity,
+                    DurationMinutes = c.DefaultDurationMinutes
+                })
+                .ToList();
+
+            var model = new ManageClassesVm
+            {
+                Classes = classes
+            };
+
+            return View(model);
+        }
+
     }
 }
