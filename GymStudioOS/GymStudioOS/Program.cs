@@ -67,15 +67,24 @@ namespace GymStudioOS
                 .WithStaticAssets();
             app.MapRazorPages();
 
-            using (var scope = app.Services.CreateScope())
-            {
-                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-                await db.Database.EnsureDeletedAsync();
-                await db.Database.MigrateAsync();
-                await IdentitySeeder.SeedAsync(app.Services);
-                await DbSeeder.SeedAsync(app.Services);
-            }
 
+            bool seedDb = false; // Set to false to skip DB reset and seeding
+            if (seedDb)
+            {
+                using (var scope = app.Services.CreateScope())
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    await db.Database.EnsureDeletedAsync();
+                    await db.Database.MigrateAsync();
+                    await IdentitySeeder.SeedAsync(app.Services);
+                    await DbSeeder.SeedAsync(app.Services);
+                }
+            }
+            else
+            {
+                await IdentitySeeder.SeedAsync(app.Services);
+            }
+    
             app.Run();
         }
     }
