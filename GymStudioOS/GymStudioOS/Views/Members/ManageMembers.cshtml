@@ -68,34 +68,38 @@
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
-                    <h5 class="mb-1">Members Directory</h5>
-                    <p class="text-muted mb-0">Search and manage your gym members</p>
+                    <h4 class="mb-1">Members Directory</h4>
+                    <p class="text-muted mb-0">Manage your gym members and their roles</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <div class="position-relative">
-                        <input type="text" class="form-control" placeholder="Search members..."
-                            style="padding-left: 2.5rem; width: 250px;">
-                        <i class="fas fa-search position-absolute"
-                            style="left: 0.75rem; top: 50%; transform: translateY(-50%); color: #6c757d;"></i>
+                    <div class="position-relative form form-search">
+                        <input type="text" class="form form-input" placeholder="Search members...">
+                        <svg class="form search-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round"
+                            class="lucide lucide-search-icon lucide-search">
+                            <path d="m21 21-4.34-4.34" />
+                            <circle cx="11" cy="11" r="8" />
+                        </svg>
                     </div>
-                    <select class="form-select" style="width: auto;">
-                        <option>All Status</option>
-                        <option>Active</option>
-                        <option>Suspended</option>
-                        <option>Expired</option>
-                    </select>
-                    <select class="form-select" style="width: auto;">
+                    <select class="form form-select">
                         <option>All Types</option>
                         <option>Premium</option>
                         <option>Standard</option>
                         <option>Basic</option>
                     </select>
+                    <select class="form form-select">
+                        <option>All Status</option>
+                        <option>Active</option>
+                        <option>Suspended</option>
+                        <option>Expired</option>
+                    </select>
                 </div>
             </div>
 
-            <!-- Members Table -->
+            <!-- Staff Table -->
             <div class="table-responsive">
-                <table class="table table-hover">
+                <table class="table">
                     <thead>
                         <tr>
                             <th>Member</th>
@@ -108,59 +112,91 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @if (Model.Members?.Any() == true)
-                        {
-                            @foreach (GymStudioOS.Models.Gym.View.UserProfileListItemVm member in Model.Members)
-                            {
-                                var initials = member.FullName.Length > 0 ? string.Join("", member.FullName.Split(' ').Select(n
-                                => n.FirstOrDefault())).ToUpper() : "";
-                                var colors = new[] { "bg-primary", "bg-success", "bg-warning", "bg-danger", "bg-info",
-                                                "bg-secondary" };
-                                var colorIndex = Math.Abs(member.UserId.GetHashCode()) % colors.Length;
-                                var avatarColor = colors[colorIndex];
-                                <tr>
-                                    <td>
-                                        <div class="d-flex align-items-center">
-                                            <div
-                                                class="@avatarColor text-white rounded-circle d-flex align-items-center justify-content-center me-3 member-avatar">
-                                                @initials
-                                            </div>
-                                            <div>
-                                                <div class="fw-semibold">@member.FullName</div>
-                                                <small class="text-muted">Member since
-                                                    @member.JoinedAt.ToString("M/d/yyyy")</small>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div>
-                                            <div><i class="fas fa-envelope text-muted me-2"></i>@member.Email</div>
-                                            <div><i class="fas fa-phone text-muted me-2"></i>@member.PhoneNumber</div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-info text-white">@member.MembershipType</span>
-                                    </td>
-                                    <td>
-                                        <span class="badge bg-success">@member.MembershipStatus</span>
-                                    </td>
-                                    <td>@member.BranchName</td>
-                                    <td>@member.LastVisit.ToString("M/d/yyyy")</td>
-                                    <td>
-                                        <button class="btn btn-sm btn-outline-secondary">
-                                            <i class="fas fa-ellipsis-h"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
+                        @foreach (var member in Model.Members)
                         {
                             <tr>
-                                <td colspan="7" class="text-center text-muted py-4">
-                                    <i class="fas fa-users fa-3x mb-3 d-block"></i>
-                                    <h5>No members found</h5>
-                                    <p>Start by adding your first gym member.</p>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="member-avatar d-flex align-items-center justify-content-center">
+                                            @(string.IsNullOrEmpty(member.FullName) ? "?" : member.FullName.Substring(0,
+                                                                    Math.Min(2, member.FullName.Length)).ToUpper())
+                                        </div>
+                                        <div>
+                                            <h5 class="mb-0">@member.FullName</h5>
+                                            <small class="text-muted">Started @member.JoinedAt.ToString("M/d/yyyy")</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div>
+                                        <div class="mb-1" style="font-size: 0.875rem;">
+                                            <svg class="text-muted" xmlns="http://www.w3.org/2000/svg" width="14"
+                                                height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                style="margin-right: 0.5rem; vertical-align: middle;">
+                                                <path
+                                                    d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z">
+                                                </path>
+                                                <polyline points="22,6 12,13 2,6"></polyline>
+                                            </svg>
+                                            @member.Email
+                                        </div>
+                                        <div style="font-size: 0.875rem;">
+                                            <svg class="text-muted" xmlns="http://www.w3.org/2000/svg" width="14"
+                                                height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                style="margin-right: 0.5rem; vertical-align: middle;">
+                                                <path
+                                                    d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                                                </path>
+                                            </svg>
+                                            @member.PhoneNumber
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (member.MembershipType == "Premium")
+                                    {
+                                        <span class="badge badge-violet">Premium</span>
+                                    }else if (member.MembershipType == "Standard")
+                                    {
+                                        <span class="badge badge-yellow">Standard</span>
+                                    }
+                                    else if (member.MembershipType == "Basic")
+                                    {
+                                        <span class="badge badge-accent">Basic</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary">@member.MembershipType</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (member.MembershipStatus == "Active")
+                                    {
+                                        <span class="badge badge-primary">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-secondary">@member.MembershipStatus</span>
+                                    }
+                                </td>
+                                <td>
+                                    @member.LastVisit
+                                </td>
+                                <td>
+                                    @member.BranchName
+                                </td>
+                                <td>
+                                    <button class="btn btn-icon">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="1"></circle>
+                                            <circle cx="12" cy="5" r="1"></circle>
+                                            <circle cx="12" cy="19" r="1"></circle>
+                                        </svg>
+                                    </button>
                                 </td>
                             </tr>
                         }
