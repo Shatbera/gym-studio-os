@@ -37,7 +37,7 @@ namespace GymStudioOS.Controllers
             {
                 return RedirectToAction("Login", "Account");
             }
-            var myRoles = await _gymUserRoleRepository.Where(r => r.UserId == userId);
+            var myRoles = await _gymUserRoleRepository.WhereAsync(r => r.UserId == userId);
             var gyms = await _gymRepository.GetAllAsync();
             var myGyms = gyms
                 .Where(g => g.OwnerId == userId || myRoles.Any(r => r.GymId == g.Id))

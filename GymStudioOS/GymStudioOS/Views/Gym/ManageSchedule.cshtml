@@ -1,0 +1,175 @@
+@model GymStudioOS.Models.Gym.View.ManageScheduleVm
+@{
+    ViewData["Title"] = "Schedule";
+}
+
+<div class="page-content">
+    <div class="d-flex justify-content-between align-items-center page-header">
+        <div>
+            <h2>Schedule</h2>
+            <p class="text-muted">Class schedules across all branches</p>
+        </div>
+        <button class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="26" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                class="lucide lucide-plus-icon lucide-plus">
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+            </svg>
+            Add Session
+        </button>
+    </div>
+    <div class="d-flex" style="gap:0.5rem; margin-bottom:1rem;">
+        <button id="btn-weekly" class="btn btn-accent">Weekly</button>
+        <button id="btn-upcoming" class="btn">Upcoming</button>
+    </div>
+    <div id="weeklySection" class="weekly-schedule">
+        @if (Model.WeeklySchedule?.Any() == true)
+        {
+            <div class="grid-4">
+                @foreach (var daySchedule in Model.WeeklySchedule)
+                {
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="card-title day-header">
+                                <h4>@daySchedule.DayOfWeek.ToString()</h4>
+                            </div>
+                            <div class="day-sessions">
+                                @foreach (var session in daySchedule.Sessions.OrderBy(s => s.StartTime))
+                                {
+                                    <div class="card session-card">
+                                        <div class="card-body">
+                                            <div class="session-time">@session.StartTime.ToString(@"hh\:mm")</div>
+                                            <div class="session-title">
+                                                <h5>@session.ClassName</h5>
+                                            </div>
+                                            <div class="session-trainer text-muted">@session.TrainerName</div>
+                                            <div class="session-details text-muted">
+                                                <div class="session-duration">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                                        stroke-linecap="round" stroke-linejoin="round"
+                                                        class="lucide lucide-clock-icon lucide-clock">
+                                                        <path d="M12 6v6l4 2" />
+                                                        <circle cx="12" cy="12" r="10" />
+                                                    </svg>
+                                                    <small class="text-muted">@((int)session.Duration.TotalMinutes) min</small>
+                                                </div>
+                                                <div class="session-location">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                                        stroke-linecap="round" stroke-linejoin="round"
+                                                        class="lucide lucide-map-pin-icon lucide-map-pin">
+                                                        <path
+                                                            d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+                                                        <circle cx="12" cy="10" r="3" />
+                                                    </svg>
+                                                    <small class="text-muted">@session.BranchName</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <h5>No Sessions Yet</h5>
+                <p class="text-muted">Start by adding your first class session</p>
+            </div>
+        }
+    </div>
+    <div id="upcomingSection" style="display:none;">
+        @if (Model.UpcomingSchedule?.Any() == true)
+        {
+            <div class="card upcoming-sessions">
+                @foreach (var daySchedule in Model.UpcomingSchedule)
+                {
+                    <div class="upcoming-day-group">
+                        <h4 class="upcoming-day-title">@daySchedule.DayOfWeek.ToString() Classes</h4>
+                        <p class="text-muted upcoming-day-subtitle">@daySchedule.Sessions.Count classes scheduled</p>
+
+                        @foreach (var session in daySchedule.Sessions.OrderBy(s => s.StartTime))
+                        {
+                            <div class="upcoming-session-item">
+                                <div class="upcoming-session-time">
+                                    <div class="time-display">@session.StartTime.ToString(@"hh\:mm")</div>
+                                    <div class="duration-display text-muted">@((int)session.Duration.TotalMinutes)m</div>
+                                </div>
+                                <div class="upcoming-session-content">
+                                    <div class="upcoming-session-title">@session.ClassName</div>
+                                    <div class="upcoming-session-trainer text-muted">@session.TrainerName</div>
+                                    <div class="upcoming-session-meta">
+                                        <div>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round" class="lucide lucide-users-round-icon lucide-users-round">
+                                                <path d="M18 21a8 8 0 0 0-16 0" />
+                                                <circle cx="10" cy="8" r="5" />
+                                                <path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3" />
+                                            </svg>
+                                            <span class="text-muted">@session.BookedCount/@session.Capacity enrolled</span>
+                                        </div>
+                                        <div>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                                stroke-linejoin="round" class="lucide lucide-map-pin-icon lucide-map-pin">
+                                                <path
+                                                    d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+                                                <circle cx="12" cy="10" r="3" />
+                                            </svg>
+                                            <span class="text-muted">@session.BranchName</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="upcoming-session-actions">
+                                    <button class="btn btn-accent">Enroll</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <h5>No Upcoming Sessions</h5>
+                <p class="text-muted">There are no upcoming sessions scheduled.</p>
+            </div>
+        }
+    </div>
+
+    <script>
+        (function () {
+            var btnWeekly = document.getElementById('btn-weekly');
+            var btnUpcoming = document.getElementById('btn-upcoming');
+            var weekly = document.getElementById('weeklySection');
+            var upcoming = document.getElementById('upcomingSection');
+
+            function setActive(active) {
+                if (active === 'weekly') {
+                    weekly.style.display = '';
+                    upcoming.style.display = 'none';
+                    btnWeekly.classList.add('btn-accent');
+                    btnUpcoming.classList.remove('btn-accent');
+                } else {
+                    weekly.style.display = 'none';
+                    upcoming.style.display = '';
+                    btnUpcoming.classList.add('btn-accent');
+                    btnWeekly.classList.remove('btn-accent');
+                }
+            }
+
+            btnWeekly.addEventListener('click', function (e) { e.preventDefault(); setActive('weekly'); });
+            btnUpcoming.addEventListener('click', function (e) { e.preventDefault(); setActive('upcoming'); });
+
+            // default
+            setActive('weekly');
+        })();
+    </script>

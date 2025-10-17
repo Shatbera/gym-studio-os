@@ -24,7 +24,7 @@ namespace GymStudioOS.Controllers
             ViewBag.GymId = gymId;
 
             IEnumerable<GymUserRole> members = await _userRoleRepository
-                .Where(r => r.GymId == gymId && r.Role == GymRoles.Member);
+                .WhereAsync(r => r.GymId == gymId && r.Role == GymRoles.Member);
 
             // Avoid concurrent DbContext operations by using sequential async calls
             var memberProfiles = new List<UserProfileListItemVm>();
@@ -53,7 +53,7 @@ namespace GymStudioOS.Controllers
             ViewBag.GymId = gymId;
 
             IEnumerable<GymUserRole> staffRoles = await _userRoleRepository
-                .Where(r => r.GymId == gymId && (r.Role == GymRoles.Trainer || r.Role == GymRoles.Manager || r.Role == GymRoles.Receptionist));
+                .WhereAsync(r => r.GymId == gymId && (r.Role == GymRoles.Trainer || r.Role == GymRoles.Manager || r.Role == GymRoles.Receptionist));
 
             // Avoid concurrent DbContext operations by using sequential async calls
             List<StaffProfileListItemVm> staffProfiles = new List<StaffProfileListItemVm>();

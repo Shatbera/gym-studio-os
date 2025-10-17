@@ -11,6 +11,7 @@ namespace GymStudioOS.Data
         public DbSet<Class> Classes { get; set; }
         public DbSet<UserProfile> UserProfiles { get; set; }
         public DbSet<GymUserRole> GymUserRoles { get; set; }
+        public DbSet<ClassSession> ClassSessions { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -30,6 +31,25 @@ namespace GymStudioOS.Data
                 .HasOne<Gym>(c => c.Gym)
                 .WithMany()
                 .HasForeignKey(c => c.GymId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Configure ClassSession relationships to avoid multiple cascade paths
+            modelBuilder.Entity<ClassSession>()
+                .HasOne<Class>(cs => cs.Class)
+                .WithMany()
+                .HasForeignKey(cs => cs.ClassId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ClassSession>()
+                .HasOne<GymBranch>(cs => cs.Branch)
+                .WithMany()
+                .HasForeignKey(cs => cs.BranchId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<ClassSession>()
+                .HasOne<ApplicationUser>(cs => cs.Trainer)
+                .WithMany()
+                .HasForeignKey(cs => cs.TrainerId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             modelBuilder.Entity<UserProfile>()

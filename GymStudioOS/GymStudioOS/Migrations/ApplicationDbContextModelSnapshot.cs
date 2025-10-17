@@ -95,11 +95,11 @@ namespace GymStudioOS.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("Capacity")
+                    b.Property<int>("DefaultCapacity")
                         .HasColumnType("int");
 
-                    b.Property<int>("DefaultDurationMinutes")
-                        .HasColumnType("int");
+                    b.Property<TimeSpan>("DefaultDuration")
+                        .HasColumnType("time");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -117,6 +117,47 @@ namespace GymStudioOS.Migrations
                     b.HasIndex("GymId");
 
                     b.ToTable("Classes");
+                });
+
+            modelBuilder.Entity("GymStudioOS.Models.Gym.Data.ClassSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ClassId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("Duration")
+                        .HasColumnType("time");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("TrainerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("ClassId");
+
+                    b.HasIndex("TrainerId");
+
+                    b.ToTable("ClassSessions");
                 });
 
             modelBuilder.Entity("GymStudioOS.Models.Gym.Data.Gym", b =>
@@ -170,12 +211,22 @@ namespace GymStudioOS.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<TimeSpan>("ClosingTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("GymId")
                         .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<TimeSpan>("OpeningTime")
+                        .HasColumnType("time");
 
                     b.Property<string>("Phone")
                         .IsRequired()
@@ -418,6 +469,33 @@ namespace GymStudioOS.Migrations
                         .IsRequired();
 
                     b.Navigation("Gym");
+                });
+
+            modelBuilder.Entity("GymStudioOS.Models.Gym.Data.ClassSession", b =>
+                {
+                    b.HasOne("GymStudioOS.Models.Gym.Data.GymBranch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GymStudioOS.Models.Gym.Data.Class", "Class")
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("GymStudioOS.Data.ApplicationUser", "Trainer")
+                        .WithMany()
+                        .HasForeignKey("TrainerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Class");
+
+                    b.Navigation("Trainer");
                 });
 
             modelBuilder.Entity("GymStudioOS.Models.Gym.Data.Gym", b =>

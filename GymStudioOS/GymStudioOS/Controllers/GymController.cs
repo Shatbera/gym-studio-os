@@ -5,6 +5,9 @@ using GymStudioOS.Models.Gym.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using GymStudioOS.Data;
+using GymStudioOS.Constants;
+using Microsoft.Identity.Client;
+using System.Runtime.InteropServices.Marshalling;
 
 namespace GymStudioOS.Controllers
 {
@@ -14,14 +17,28 @@ namespace GymStudioOS.Controllers
         private readonly IRepository<GymBranch> _gymBranchRepository;
         private readonly IRepository<Class> _classRepository;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IRepository<GymUserRole> _gymUserRoleRepository;
+        private readonly IRepository<UserProfile> _userProfileRepository;
+        private readonly IRepository<ClassSession> _classSessionRepository;
 
-
-        public GymController(IRepository<Gym> gymRepository, IRepository<GymBranch> gymBranchRepository, IRepository<Class> classRepository, UserManager<ApplicationUser> userManager)
+        public GymController
+        (
+            IRepository<Gym> gymRepository,
+            IRepository<GymBranch> gymBranchRepository,
+            IRepository<Class> classRepository,
+            UserManager<ApplicationUser> userManager,
+            IRepository<GymUserRole> gymUserRoleRepository,
+            IRepository<UserProfile> userProfileRepository,
+            IRepository<ClassSession> classSessionRepository
+        )
         {
             _gymRepository = gymRepository;
             _gymBranchRepository = gymBranchRepository;
             _classRepository = classRepository;
             _userManager = userManager;
+            _gymUserRoleRepository = gymUserRoleRepository;
+            _userProfileRepository = userProfileRepository;
+            _classSessionRepository = classSessionRepository;
         }
 
         public async Task<IActionResult> Dashboard(int gymId)
@@ -79,18 +96,66 @@ namespace GymStudioOS.Controllers
 
         public async Task<IActionResult> ManageBranches(int gymId)
         {
-            var branches = (await _gymBranchRepository.GetAllAsync())
-                .Where(b => b.GymId == gymId)
-                .Select(b => new GymStudioOS.Models.Gym.View.GymBranchVm
-                {
-                    Id = b.Id,
-                    Name = b.Name,
-                    Address = b.Address,
-                    Phone = b.Phone,
-                    GymId = b.GymId
-                });
             ViewBag.GymId = gymId;
-            return View(branches);
+            var branches = (await _gymBranchRepository.GetAllAsync())
+                .Where(b => b.GymId == gymId);
+            IEnumerable<BranchDetailVm> branchDetails = new List<BranchDetailVm>();
+            foreach (var branch in branches)
+            {
+                var details = await GetBranchDetails(branch);
+                branchDetails = branchDetails.Append(details);
+            }
+            double averageRating = branchDetails.Any() ? branchDetails.Average(b => b.CustomerRating) : 0.0;
+            int TotalMembers = branchDetails.Any() ? branchDetails.Sum(b => b.MemberCount) : 0;
+            int TotalRevenue = branchDetails.Any() ? (int)branchDetails.Sum(b => b.Revenue) : 0;
+            ManageBranchesVm manageBranchesVm = new ManageBranchesVm
+            {
+                TotalLocations = branches.Count(),
+                TotalMembers = TotalMembers,
+                TotalRevenue = TotalRevenue,
+                RevenueIncreasePercent = 8.2,
+                AverageRating = averageRating,
+                Branches = branchDetails
+            };
+            async Task<BranchDetailVm> GetBranchDetails(GymBranch branch)
+            {
+                GymUserRole? managerRole = await _gymUserRoleRepository.GetFirstOrDefaultAsync(r => r.GymId == gymId && r.BranchId == branch.Id && r.Role == GymRoles.Manager);
+                string managerFirstName = "";
+                string managerLastName = "";
+                if (managerRole != null)
+                {
+                    UserProfile? managerProfile = await _userProfileRepository.GetFirstOrDefaultAsync(p => p.UserId == managerRole.UserId);
+                    if (managerProfile != null)
+                    {
+                        managerFirstName = managerProfile.FirstName;
+                        managerLastName = managerProfile.LastName;
+                    }
+                }
+                int memberCount = _gymUserRoleRepository.WhereAsync(r => r.GymId == gymId && r.BranchId == branch.Id && r.Role == GymRoles.Member).Result.Count();
+                int staffCount = _gymUserRoleRepository.WhereAsync(r => r.GymId == gymId && r.BranchId == branch.Id && (r.Role == GymRoles.Manager || r.Role == GymRoles.Receptionist || r.Role == GymRoles.Trainer)).Result.Count();
+                return new BranchDetailVm
+                {
+                    BranchId = branch.Id,
+                    Name = branch.Name,
+                    Address = branch.Address,
+                    Phone = branch.Phone,
+                    Email = branch.Email,
+                    Status = "Active",
+                    OpeningTime = branch.OpeningTime,
+                    ClosingTime = branch.ClosingTime,
+                    ManagerFirstName = managerFirstName,
+                    ManagerLastName = managerLastName,
+                    ManagerTitle = "Location Manager",
+                    MemberCount = memberCount,
+                    Revenue = 75000,
+                    ClassCount = 25,
+                    StaffCount = staffCount,
+                    UtilizationRate = 75.5,
+                    CustomerRating = 4.6,
+                    Amenities = new List<string> { "Free WiFi", "Sauna", "Pool" }
+                };
+            }
+            return View(manageBranchesVm);
         }
 
 
@@ -175,7 +240,7 @@ namespace GymStudioOS.Controllers
             {
                 Id = classEntity.Id,
                 Name = classEntity.Name,
-                DefaultDurationMinutes = classEntity.DefaultDurationMinutes,
+                DefaultDurationMinutes = classEntity.DefaultDuration.Minutes,
             };
             return View(model);
         }
@@ -198,7 +263,7 @@ namespace GymStudioOS.Controllers
             var classEntity = new Class
             {
                 Name = model.Name,
-                DefaultDurationMinutes = model.DefaultDurationMinutes,
+                DefaultDuration = TimeSpan.FromMinutes(model.DefaultDurationMinutes),
                 GymId = gymId
             };
             await _classRepository.AddAsync(classEntity);
@@ -224,10 +289,10 @@ namespace GymStudioOS.Controllers
             {
                 Id = model.Id,
                 Name = model.Name,
-                DefaultDurationMinutes = model.DefaultDurationMinutes,
+                DefaultDuration = TimeSpan.FromMinutes(model.DefaultDurationMinutes),
                 GymId = gymId
             };
-            Console.WriteLine($"Updating class entity: Id={classEntity.Id}, Name={classEntity.Name}, Duration={classEntity.DefaultDurationMinutes}, GymId={classEntity.GymId}");
+            Console.WriteLine($"Updating class entity: Id={classEntity.Id}, Name={classEntity.Name}, Duration={classEntity.DefaultDuration}, GymId={classEntity.GymId}");
             await _classRepository.UpdateAsync(classEntity);
             Console.WriteLine("Class updated successfully.");
             return RedirectToAction("Dashboard", "Gym", new { gymId });
@@ -270,8 +335,8 @@ namespace GymStudioOS.Controllers
                     ClassId = c.Id,
                     Name = c.Name,
                     Description = c.Description,
-                    Capacity = c.Capacity,
-                    DurationMinutes = c.DefaultDurationMinutes
+                    Capacity = c.DefaultCapacity,
+                    DurationMinutes = c.DefaultDuration.Minutes,
                 })
                 .ToList();
 
@@ -283,5 +348,89 @@ namespace GymStudioOS.Controllers
             return View(model);
         }
 
+
+        public async Task<IActionResult> ManageSchedule(int gymId, int? branchId)
+        {
+            ViewBag.GymId = gymId;
+            ViewBag.BranchId = branchId;
+
+            var classes = (await _classRepository.WhereAsync(c => c.GymId == gymId)).ToList();
+            var classIds = classes.Select(c => c.Id).ToList();
+
+            var classSessions = (await _classSessionRepository.WhereAsync(s =>
+                classIds.Contains(s.ClassId) && (branchId == null || s.BranchId == branchId))).ToList();
+
+            var trainerIds = classSessions.Select(s => s.TrainerId).Where(id => !string.IsNullOrEmpty(id)).Distinct().ToList();
+            var trainerProfiles = trainerIds.Any()
+                ? (await _userProfileRepository.WhereAsync(p => trainerIds.Contains(p.UserId))).ToList()
+                : new List<UserProfile>();
+            var profilesByUser = trainerProfiles.ToDictionary(p => p.UserId, p => p);
+
+            Dictionary<int, GymBranch> branchesById = new();
+            if (branchId == null)
+            {
+                var branchIds = classSessions.Select(s => s.BranchId).Distinct().ToList();
+                if (branchIds.Any())
+                {
+                    var branches = (await _gymBranchRepository.WhereAsync(b => branchIds.Contains(b.Id))).ToList();
+                    branchesById = branches.ToDictionary(b => b.Id, b => b);
+                }
+            }
+            else
+            {
+                var branch = await _gymBranchRepository.GetByIdAsync(branchId.Value);
+                if (branch != null) branchesById[branch.Id] = branch;
+            }
+
+            var sessions = classSessions.Select(s =>
+            {
+                var cls = classes.FirstOrDefault(c => c.Id == s.ClassId);
+                profilesByUser.TryGetValue(s.TrainerId ?? string.Empty, out var trainerProfile);
+                branchesById.TryGetValue(s.BranchId, out var sessionBranch);
+
+                return new ClassSessionVm
+                {
+                    SessionId = s.Id,
+                    ClassName = cls?.Name ?? "Unknown",
+                    DayOfWeek = s.DayOfWeek,
+                    StartTime = s.StartTime,
+                    Duration = s.Duration,
+                    Capacity = s.Capacity,
+                    TrainerName = trainerProfile != null ? $"{trainerProfile.FirstName} {trainerProfile.LastName}" : "Unassigned",
+                    BookedCount = 0, // TODO: replace with real booking counts (group by session id)
+                    BranchName = sessionBranch?.Name ?? (branchId != null ? branchesById.GetValueOrDefault(branchId.Value)?.Name ?? "Unknown" : "Unknown")
+                };
+            }).ToList();
+
+            var weeklySchedule = new List<WeekScheduleVm>();
+            var upcomingSchedule = new List<WeekScheduleVm>();
+            var now = DateTime.Now;
+
+            foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
+            {
+                var daySessions = sessions.Where(s => s.DayOfWeek == day).OrderBy(s => s.StartTime).ToList();
+                weeklySchedule.Add(new WeekScheduleVm { DayOfWeek = day, Sessions = daySessions });
+
+                List<ClassSessionVm> upcomingSessions = daySessions
+                    .Where(s => (s.DayOfWeek == now.DayOfWeek && s.StartTime > now.TimeOfDay) || (s.DayOfWeek == now.AddDays(1).DayOfWeek && s.StartTime <= now.TimeOfDay))
+                    .OrderBy(s => s.StartTime)
+                    .ToList();
+
+                if (upcomingSessions.Count > 0)
+                {
+                    upcomingSchedule.Add(new WeekScheduleVm { DayOfWeek = day, Sessions = upcomingSessions });
+                }
+            }
+
+            var model = new ManageScheduleVm
+            {
+                GymId = gymId,
+                BranchId = branchId,
+                WeeklySchedule = weeklySchedule,
+                UpcomingSchedule = upcomingSchedule
+            };
+
+            return View(model);
+        }
     }
 }

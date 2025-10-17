@@ -16,6 +16,12 @@ namespace GymStudioOS.Models.Gym.Data
 
         [Required]
         public string Phone { get; set; } = string.Empty;
+        [Required]
+        public string Email { get; set; } = string.Empty;
+        [Required]
+        public TimeSpan OpeningTime { get; set; }
+        [Required]
+        public TimeSpan ClosingTime { get; set; }
 
         [ForeignKey("Gym")]
         public int GymId { get; set; }

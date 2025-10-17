@@ -13,6 +13,9 @@ namespace GymStudioOS.Models.Gym.Data
         public int ClassId { get; set; }
         [ForeignKey(nameof(ClassId))]
         public Class? Class { get; set; }
+        public int BranchId { get; set; }
+        [ForeignKey(nameof(BranchId))]
+        public GymBranch? Branch { get; set; }
 
         public string TrainerId { get; set; }
         [ForeignKey(nameof(TrainerId))]

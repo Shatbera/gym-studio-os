@@ -11,9 +11,9 @@ namespace GymStudioOS.Models.Gym.Data
         [Required]
         public string Description { get; set; } = string.Empty;
         [Required]
-        public int Capacity { get; set; }
+        public int DefaultCapacity { get; set; }
         [Required]
-        public int DefaultDurationMinutes { get; set; }
+        public TimeSpan DefaultDuration { get; set; }
 
         [Required]
         public int GymId { get; set; }

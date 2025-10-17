@@ -41,6 +41,7 @@ namespace GymStudioOS
             builder.Services.AddScoped<IRepository<UserProfile>, Repository<UserProfile>>();
             builder.Services.AddScoped<IRepository<GymUserRole>, Repository<GymUserRole>>();
             builder.Services.AddScoped<IRepository<GymBranch>, Repository<GymBranch>>();
+            builder.Services.AddScoped<IRepository<ClassSession>, Repository<ClassSession>>();
             builder.Services.AddControllersWithViews();
 
             var app = builder.Build();

@@ -10,21 +10,17 @@ namespace GymStudioOS.Data
     public static class DbSeeder
     {
         private static int owner_email_index = 1;
-        private static int member_email_index = 1;
-        private static int trainer_email_index = 1;
-        private static int manager_email_index = 1;
+        private static int email_index = 1;
         private static int receptionist_email_index = 1;
         private static int user_personal_id_index = 1;
         private static int phone_index = 1;
         private static string NEXT_OWNER_EMAIL() => $"owner{owner_email_index++}@gmail.com";
-        private static string NEXT_MEMBER_EMAIL() => $"member{member_email_index++}@gmail.com";
-        private static string NEXT_TRAINER_EMAIL() => $"trainer{trainer_email_index++}@gmail.com";
-        private static string NEXT_MANAGER_EMAIL() => $"manager{manager_email_index++}@gmail.com";
+        private static string GET_NEXT_EMAIL(string firstName, string lastName) => $"{firstName.ToLower()}.{lastName.ToLower()}{email_index++}@gmail.com";
         private static string NEXT_RECEPTIONIST_EMAIL() => $"receptionist{receptionist_email_index++}@gmail.com";
         private static string NEXT_USER_PERSONAL_ID() => $"ID{user_personal_id_index++:D3}";
         private static string NEXT_PHONE() => $"+1555123{phone_index++:D4}";
         private static string GYM_EMAIL(string gymName) => $"{gymName.Split(" ")[0].ToLower()}@gmail.com";
-
+        private static string BRANCH_EMAIL(string gymName, string branchName) => $"{branchName.Split(" ")[0].ToLower()}@{gymName.Split(" ")[0].ToLower()}.com";
         private static readonly string[] GYM_NAMES = new[]
         {
             "FitZone Downtown", "FlexStudio North", "PowerGym Elite", "EliteGym East",
@@ -270,12 +266,14 @@ namespace GymStudioOS.Data
         private static int NUM_CLASSES_PER_GYM => new Random().Next(4, 8);
         private static int NUM_MANAGERS_PER_BRANCH = new Random().Next(1, 3);
         private static int NUM_RECEPTIONISTS_PER_BRANCH = new Random().Next(2, 5);
+        private static int NUM_SESSIONS_PER_TRAINER_PER_CLASS = 3;
         private static UserManager<ApplicationUser> userManager = null!;
         private static IRepository<UserProfile> userProfileRepository = null!;
         private static IRepository<Gym> gymRepository = null!;
         private static IRepository<GymBranch> branchRepository = null!;
         private static IRepository<GymUserRole> gymUserRoleRepository = null!;
         private static IRepository<Class> classRepository = null!;
+        private static IRepository<ClassSession> classSessionRepository = null!;
         public static async Task SeedAsync(IServiceProvider services)
         {
             using IServiceScope scope = services.CreateScope();
@@ -285,6 +283,7 @@ namespace GymStudioOS.Data
             branchRepository = scope.ServiceProvider.GetRequiredService<IRepository<GymBranch>>();
             gymUserRoleRepository = scope.ServiceProvider.GetRequiredService<IRepository<GymUserRole>>();
             classRepository = scope.ServiceProvider.GetRequiredService<IRepository<Class>>();
+            classSessionRepository = scope.ServiceProvider.GetRequiredService<IRepository<ClassSession>>();
             for(int i = 0; i < NUM_OWNERS; i++){
                 await SeedOwnerAsync();
             }
@@ -320,26 +319,64 @@ namespace GymStudioOS.Data
                 OwnerId = ownerId
             };
             await gymRepository.AddAsync(gym);
-            for (int i = 0; i < NUM_BRANCHES_PER_GYM; i++)
-            {
-                await SeedBranchAsync(gym.Id);
-            }
             for (int i = 0; i < NUM_CLASSES_PER_GYM; i++)
             {
                 await SeedClassAsync(gym.Id);
             }
+            for (int i = 0; i < NUM_BRANCHES_PER_GYM; i++)
+            {
+                await SeedBranchAsync(gym.Id, gymName);
+            }
+            await SeedClassSessionsAsync(gym.Id);
         }
 
-        private static async Task SeedBranchAsync(int gymId)
+
+        private static async Task SeedClassSessionsAsync(int gymId)
+        {
+            IEnumerable<Class> classes = await classRepository.WhereAsync(c => c.GymId == gymId);
+            IEnumerable<GymBranch> branches = await branchRepository.WhereAsync(b => b.GymId == gymId);
+            foreach(var branch in branches)
+            {
+                IEnumerable<GymUserRole> trainers = await gymUserRoleRepository.WhereAsync(r => r.GymId == gymId && r.BranchId == branch.Id && r.Role == GymRoles.Trainer);
+                foreach(var c in classes)
+                {
+                    foreach(var trainer in trainers)
+                    {
+                        TimeSpan startTime = new TimeSpan(new Random().Next(8, 21), 0, 0);
+                        List<DayOfWeek> randomDaysOfWeek = Enum.GetValues<DayOfWeek>().OrderBy(x => Guid.NewGuid()).Take(NUM_SESSIONS_PER_TRAINER_PER_CLASS).ToList();
+                        foreach(var dayOfWeek in randomDaysOfWeek)
+                        {
+                            ClassSession session = new ClassSession
+                            {
+                                ClassId = c.Id,
+                                TrainerId = trainer.UserId,
+                                BranchId = branch.Id,
+                                DayOfWeek = dayOfWeek,
+                                StartTime = startTime,
+                                Duration = c.DefaultDuration,
+                                Capacity = c.DefaultCapacity,
+                            };
+                            await classSessionRepository.AddAsync(session);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static async Task SeedBranchAsync(int gymId, string gymName)
         {
             string branchName = BRANCH_NAMES[new Random().Next(BRANCH_NAMES.Length)];
             string address = NEXT_ADDRESS();
             string phone = NEXT_PHONE();
+            string email = BRANCH_EMAIL(gymName, branchName);
             GymBranch branch = new GymBranch
             {
                 Name = branchName,
                 Address = address,
                 Phone = phone,
+                Email = email,
+                OpeningTime = new TimeSpan(6, 0, 0),
+                ClosingTime = new TimeSpan(22, 0, 0),
                 GymId = gymId
             };
             await branchRepository.AddAsync(branch);
@@ -372,7 +409,7 @@ namespace GymStudioOS.Data
         {
             string firstName = NEXT_FIRST_NAME();
             string lastName = NEXT_LAST_NAME();
-            string email = NEXT_TRAINER_EMAIL();
+            string email = GET_NEXT_EMAIL(firstName, lastName);
             string phone = NEXT_PHONE();
             string personalId = NEXT_USER_PERSONAL_ID();
             string bio = NEXT_BIO();
@@ -383,7 +420,7 @@ namespace GymStudioOS.Data
         {
             string firstName = NEXT_FIRST_NAME();
             string lastName = NEXT_LAST_NAME();
-            string email = NEXT_MEMBER_EMAIL();
+            string email = GET_NEXT_EMAIL(firstName, lastName);
             string phone = NEXT_PHONE();
             string personalId = NEXT_USER_PERSONAL_ID();
             return await SeedUserAsync(email, firstName, lastName, phone, personalId, null);
@@ -393,7 +430,7 @@ namespace GymStudioOS.Data
         {
             string firstName = NEXT_FIRST_NAME();
             string lastName = NEXT_LAST_NAME();
-            string email = NEXT_MANAGER_EMAIL();
+            string email = GET_NEXT_EMAIL(firstName, lastName);
             string phone = NEXT_PHONE();
             string personalId = NEXT_USER_PERSONAL_ID();
             string bio = NEXT_BIO();
@@ -416,15 +453,17 @@ namespace GymStudioOS.Data
             string description = NEXT_CLASS_DESCRIPTION();
             int capacity = NEXT_CLASS_CAPACITY();
             int durationMinutes = NEXT_CLASS_DURATION();
-            
+
             Class classEntity = new Class
             {
                 Name = className,
                 Description = description,
-                Capacity = capacity,
-                DefaultDurationMinutes = durationMinutes,
+                DefaultCapacity = capacity,
+                DefaultDuration = TimeSpan.FromMinutes(durationMinutes),
                 GymId = gymId
             };
+
+
             await classRepository.AddAsync(classEntity);
         }
         
@@ -459,9 +498,6 @@ namespace GymStudioOS.Data
             await userProfileRepository.AddAsync(profile);
             return user.Id;
         }
-
-
-
 
     }
 }
